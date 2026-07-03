@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Konfirmasi Kehadiran - Breezy Four A.M.</title>
+  <style>
+    body { background-color: #0b0b0b; color: #d4af37; font-family: 'Segoe UI', sans-serif; margin: 0; padding: 20px; display: flex; justify-content: center; }
+    .wrapper { width: 100%; max-width: 600px; background: #111111; border: 2px solid transparent; border-image: linear-gradient(135deg, #bf953f, #fcf6ba, #aa771c) 1; padding: 30px; box-shadow: 0 0 20px rgba(212, 175, 55, 0.2); text-align: center; }
+    h2 { text-transform: uppercase; letter-spacing: 2px; background: linear-gradient(to right, #bf953f, #fcf6ba, #aa771c); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 5px; }
+    p.sub { color: #888; font-size: 14px; margin-bottom: 20px; }
+    .search-box { width: 100%; padding: 12px; background: #1a1a1a; border: 1px solid #bf953f; color: #fcf6ba; font-size: 16px; margin-bottom: 15px; box-sizing: border-box; text-align: center; }
+    .btn { background: linear-gradient(135deg, #bf953f, #aa771c); color: #000; border: none; padding: 12px 20px; font-weight: bold; cursor: pointer; text-transform: uppercase; width: 100%; transition: 0.3s; }
+    .btn:hover { box-shadow: 0 0 10px #fcf6ba; }
+    #result-card { display: none; background: #1a1a1a; border: 1px solid #333; padding: 20px; margin-top: 20px; text-align: left; }
+    .success-text { color: #00ff00; font-weight: bold; text-align: center; display: block; margin-top: 15px; }
+  </style>
+</head>
+<body>
+
+<div class="wrapper">
+  <h2>Breezy Four A.M.</h2>
+  <p class="sub">Konfirmasi Kehadiran Interview</p>
+  
+  <input type="number" id="searchInput" class="search-box" placeholder="Masukkan Nomor WhatsApp (Cth: 0812...)">
+  <button class="btn" onclick="cariKandidat()" id="btnCari">Cari Data Saya</button>
+
+  <div id="result-card">
+    <p><strong>Nama:</strong> <span id="res-nama" style="text-transform:uppercase; color:#fff;"></span></p>
+    <p><strong>Posisi:</strong> <span id="res-posisi"></span></p>
+    <p><strong>Status:</strong> <span id="res-status"></span></p>
+    <div id="action-area" style="margin-top:20px;"></div>
+  </div>
+</div>
+
+<script>
+  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbx-nhXefRA4Drx0ub7a_x1L6isJCmI-6awZJKKfyiwO-PtBHvAGnxbCeQXklUNQY3sw/exec"; // 🔴 UBAH DISINI
+  
+  let allData = [];
+  document.getElementById("btnCari").innerText = "Memuat Database...";
+
+  fetch(SCRIPT_URL + "?action=getData")
+    .then(res => res.json())
+    .then(result => {
+      if(result.status === "success") {
+        allData = result.data;
+        document.getElementById("btnCari").innerText = "Cari Data Saya";
+      }
+    });
+
+  function cariKandidat() {
+    if(allData.length === 0) return alert("Sistem masih memuat data...");
+    
+    let inputWa = document.getElementById("searchInput").value.trim().replace(/\D/g, ''); // Hapus semua karakter non-angka
+    if(!inputWa) return alert("Masukkan nomor WhatsApp yang valid.");
+
+    // Format konversi 08 ke 628 untuk inputan user
+    if(inputWa.startsWith('0')) inputWa = '62' + inputWa.slice(1);
+
+    const found = allData.find(row => {
+      let dbWa = row.wa.replace(/\D/g, '');
+      if(dbWa.startsWith('0')) dbWa = '62' + dbWa.slice(1);
+      return dbWa === inputWa;
+    });
+
+    const resultCard = document.getElementById("result-card");
+    const actionArea = document.getElementById("action-area");
+
+    if(found) {
+      resultCard.style.display = "block";
+      document.getElementById("res-nama").innerText = found.nama;
+      document.getElementById("res-posisi").innerText = found.posisi;
+      document.getElementById("res-status").innerText = found.kehadiran;
+
+      if(found.kehadiran === "Hadir") {
+        actionArea.innerHTML = `<span class="success-text">✓ Kehadiran Terkonfirmasi. Sampai Jumpa!</span>`;
+      } else {
+        actionArea.innerHTML = `<button class="btn" style="background:#28a745;color:#fff;" onclick="klikHadir(${found.row_num})">SAYA AKAN HADIR</button>`;
+      }
+    } else {
+      resultCard.style.display = "none";
+      alert("❌ Nomor WhatsApp tidak ditemukan di database.");
+    }
+  }
+
+  function klikHadir(rowNum) {
+    document.getElementById("action-area").innerHTML = "<p style='color:yellow; text-align:center;'>Memproses...</p>";
+    
+    fetch(SCRIPT_URL, {
+      method: 'POST',
+      body: JSON.stringify({ action: 'konfirmasi', rowNum: rowNum })
+    })
+    .then(res => res.json())
+    .then(result => {
+      if(result.status === 'success') location.reload();
+    });
+  }
+</script>
+</body>
+</html>
